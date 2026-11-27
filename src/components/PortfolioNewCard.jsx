@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import FileDropZone from "./FileDropZone";
 import {
   API,
-  getPortfolioNew,
+  getPortfolio,
   retrieveInvestment,
   addInvestmentMultiple,
 } from "@/lib/api";
@@ -27,7 +27,7 @@ const CustomTooltip = ({ active, payload }) => {
   );
 };
 
-export default function PortfolioNewCard() {
+export default function PortfolioNewCard({ onChanged }) {
   const [total, setTotal] = useState(null);
   const [stock, setStock] = useState(null);
   const [cash, setCash] = useState(null);
@@ -47,6 +47,7 @@ export default function PortfolioNewCard() {
         ...inv,
         selected: false,
         portfolio_type: "stock-bond",
+        type: "monthly",
       })),
     ]);
   };
@@ -79,6 +80,7 @@ export default function PortfolioNewCard() {
       await addInvestmentMultiple(selectedInvestments);
       setUploadedInvestments([]);
       setUploadRefresh((prev) => prev + 1);
+      onChanged?.();
     }
   };
 
@@ -90,9 +92,17 @@ export default function PortfolioNewCard() {
     );
   };
 
+  const handleTypeChange = (index, value) => {
+    setUploadedInvestments((prev) =>
+      prev.map((inv, i) =>
+        i === index ? { ...inv, type: value } : inv,
+      ),
+    );
+  };
+
   useEffect(() => {
     setLoading(true);
-    getPortfolioNew()
+    getPortfolio()
       .then((res) => {
         const stockItem =
           res.categories.find((c) => c.type === "stock-bond") || {};
@@ -112,53 +122,53 @@ export default function PortfolioNewCard() {
       .finally(() => setLoading(false));
   }, [uploadRefresh]);
 
-  useEffect(() => {
-    if(!isins || isins.length === 0) return;
-    const controller = new AbortController();
-    abortController.current = controller;
+  // useEffect(() => {
+  //   if(!isins || isins.length === 0) return;
+  //   const controller = new AbortController();
+  //   abortController.current = controller;
 
-    const startStream = async () => {
-      try {
-        await fetchEventSource(`${API}/portfolio-new/prices/stream`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("cf_token")}`,
-          },
-          body: JSON.stringify({
-            isins: isins
-          }),
-          signal: controller.signal,
+  //   const startStream = async () => {
+  //     try {
+  //       await fetchEventSource(`${API}/portfolio-new/prices/stream`, {
+  //         method: "POST",
+  //         headers: {
+  //           "Content-Type": "application/json",
+  //           Authorization: `Bearer ${localStorage.getItem("cf_token")}`,
+  //         },
+  //         body: JSON.stringify({
+  //           isins: isins
+  //         }),
+  //         signal: controller.signal,
 
-          onmessage(event) {
-            if (event.event === "price") {
-              const quote = JSON.parse(event.data);
+  //         onmessage(event) {
+  //           if (event.event === "price") {
+  //             const quote = JSON.parse(event.data);
 
-              //console.log("Nuova quotazione:", quote);
+  //             //console.log("Nuova quotazione:", quote);
 
-              // Qui aggiorneremo lo stato del portfolio
-            }
-          },
+  //             // Qui aggiorneremo lo stato del portfolio
+  //           }
+  //         },
 
-          onerror(error) {
-            console.error("Errore stream:", error);
-            throw error;
-          },
-        });
-      } catch (error) {
-        if (error.name !== "AbortError") {
-          console.error("Stream interrotto:", error);
-        }
-      }
-    };
+  //         onerror(error) {
+  //           console.error("Errore stream:", error);
+  //           throw error;
+  //         },
+  //       });
+  //     } catch (error) {
+  //       if (error.name !== "AbortError") {
+  //         console.error("Stream interrotto:", error);
+  //       }
+  //     }
+  //   };
 
-    startStream();
+  //   startStream();
 
-    return () => {
-      controller.abort();
-      abortController.current = null;
-    };
-  }, [isins]);
+  //   return () => {
+  //     controller.abort();
+  //     abortController.current = null;
+  //   };
+  // }, [isins]);
 
   return (
     <>
@@ -408,13 +418,16 @@ export default function PortfolioNewCard() {
                         <th className="px-6 py-3 font-semibold">Date</th>
                         <th className="px-6 py-3 font-semibold">ISIN</th>
                         <th className="px-6 py-3 font-semibold">Name</th>
-                        <th className="px-6 py-3 font-semibold">Type</th>
+                        <th className="px-6 py-3 font-semibold">Operation Type</th>
                         <th className="px-6 py-3 font-semibold">Shares</th>
                         <th className="px-6 py-3 font-semibold">Price</th>
                         <th className="px-6 py-3 font-semibold">Fee</th>
                         <th className="px-6 py-3 font-semibold">Total</th>
                         <th className="px-6 py-3 font-semibold">
                           Portfolio Selection
+                        </th>
+                        <th className="px-6 py-3 font-semibold">
+                          Investment Type
                         </th>
                       </tr>
                     </thead>
@@ -442,7 +455,7 @@ export default function PortfolioNewCard() {
                             {investment.name}
                           </td>
                           <td className="px-6 py-4 text-gray-900">
-                            {investment.type}
+                            {investment.op_type}
                           </td>
                           <td className="px-6 py-4 text-gray-900">
                             {investment.shares}
@@ -489,6 +502,43 @@ export default function PortfolioNewCard() {
                                 />
                                 <span className="block px-3 py-2 text-sm text-gray-600 bg-white hover:bg-gray-100 peer-checked:bg-blue-600 peer-checked:text-white transition-colors">
                                   Cash
+                                </span>
+                              </label>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 text-gray-900">
+                            <div className="inline-flex rounded-lg border border-gray-300 overflow-hidden">
+                              <label className="cursor-pointer">
+                                <input
+                                  type="radio"
+                                  name={`type-${index}`}
+                                  value="monthly"
+                                  className="peer sr-only"
+                                  checked={
+                                    investment.type === "monthly"
+                                  }
+                                  onChange={() =>
+                                    handleTypeChange(index, "monthly")
+                                  }
+                                />
+                                <span className="block px-3 py-2 text-sm text-gray-600 bg-white hover:bg-gray-100 peer-checked:bg-blue-600 peer-checked:text-white transition-colors">
+                                  Monthly
+                                </span>
+                              </label>
+
+                              <label className="cursor-pointer border-l border-gray-300">
+                                <input
+                                  type="radio"
+                                  name={`type-${index}`}
+                                  value="extra"
+                                  className="peer sr-only"
+                                  checked={investment.type === "extra"}
+                                  onChange={() =>
+                                    handleTypeChange(index, "extra")
+                                  }
+                                />
+                                <span className="block px-3 py-2 text-sm text-gray-600 bg-white hover:bg-gray-100 peer-checked:bg-blue-600 peer-checked:text-white transition-colors">
+                                  Extra
                                 </span>
                               </label>
                             </div>

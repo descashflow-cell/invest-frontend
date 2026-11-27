@@ -28,7 +28,7 @@ const TITLES = {
   },
   ytd: { kicker: "YTD", title: "Year", italic: "to date." },
   portfolio: { kicker: "Assets", title: "Portfolio", italic: "" },
-  portfolio_new: { kicker: "Assets", title: "Portfolio New", italic: "" },
+  // portfolio_new: { kicker: "Assets", title: "Portfolio New", italic: "" },
   projection: { kicker: "Planning", title: "Future", italic: "projection." },
 };
 
@@ -241,7 +241,7 @@ export default function Dashboard() {
                   </motion.div>
                 )}
 
-                {active === "portfolio" && (
+                {/* {active === "portfolio" && (
                   <>
                     <motion.div
                       variants={item}
@@ -256,12 +256,12 @@ export default function Dashboard() {
                       />
                     </motion.div>
                   </>
-                )}
+                )} */}
 
-                {active === "portfolio_new" && (
+                {active === "portfolio" && (
                   <>
                     <motion.div variants={item} className="md:col-span-12">
-                      <PortfolioNewCard/>
+                      <PortfolioNewCard onChanged={onInvestmentChanged}/>
                     </motion.div>
                   </>
                 )}
