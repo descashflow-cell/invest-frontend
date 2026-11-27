@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
-import { getSummary, getCategories, getEtfList } from "@/lib/api";
+import { getSummary, getCategories } from "@/lib/api";
 import { monthKey } from "@/lib/format";
 import FullscreenLoader from "@/components/FullscreenLoader";
 import MonthSwitcher from "@/components/MonthSwitcher";
@@ -13,6 +13,7 @@ import CategoryChart from "@/components/CategoryChart";
 import InvestmentsCard from "@/components/InvestmentsCard";
 import MonthlyPortfolioCard from "@/components/MonthlyPortfolioCard";
 import PortfolioCard from "@/components/PortfolioCard";
+import PortfolioNewCard from "@/components/PortfolioNewCard";
 import YtdCard from "@/components/YtdCard";
 import ProjectionCard from "@/components/ProjectionCard";
 import SideNav from "@/components/SideNav";
@@ -27,6 +28,7 @@ const TITLES = {
   },
   ytd: { kicker: "YTD", title: "Year", italic: "to date." },
   portfolio: { kicker: "Assets", title: "Portfolio", italic: "" },
+  portfolio_new: { kicker: "Assets", title: "Portfolio New", italic: "" },
   projection: { kicker: "Planning", title: "Future", italic: "projection." },
 };
 
@@ -50,7 +52,6 @@ export default function Dashboard() {
   const [monthlyPortfolioRefresh, setMonthlyPortfolioRefresh] = useState(0);
   const [portfolioRefresh, setPortfolioRefresh] = useState(0);
   const [ytdKey, setYtdKey] = useState(0);
-  const [etfList, setEtfList] = useState([]);
   const [file, setFile] = useState(null);
 
   const refresh = useCallback(async (m) => {
@@ -58,7 +59,6 @@ export default function Dashboard() {
     try {
       setData(await getSummary(m));
       setCategories(await getCategories());
-      setEtfList(await getEtfList());
     } catch {
       toast.error("Errore nel caricamento dei dati");
     } finally {
@@ -255,12 +255,13 @@ export default function Dashboard() {
                         categories={categories}
                       />
                     </motion.div>
+                  </>
+                )}
+
+                {active === "portfolio_new" && (
+                  <>
                     <motion.div variants={item} className="md:col-span-12">
-                      <FileDropZone
-                        label="Carica l'estratto conto Trade Republic"
-                        accept=".csv"
-                        setLoading={setLoading}
-                      />
+                      <PortfolioNewCard/>
                     </motion.div>
                   </>
                 )}

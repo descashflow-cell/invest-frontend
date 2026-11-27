@@ -40,19 +40,23 @@ export const addExtraExpense = (data) => api.post(`/extra-expenses`, data).then(
 export const updateExtraExpense = (id, data) => api.put(`/extra-expenses/${id}`, data).then((r) => r.data);
 export const deleteExtraExpense = (id) => api.delete(`/extra-expenses/${id}`).then((r) => r.data);
 export const addInvestment = (data) => api.post(`/investments`, data).then((r) => r.data);
+export const addInvestmentNew = (data) => api.post(`/investments-new`, data).then((r) => r.data);
+export const addInvestmentMultiple = (data) => api.post(`/investments-multiple`, data).then((r) => r.data);
 export const updateInvestment = (id, data) => api.put(`/investments/${id}`, data).then((r) => r.data);
 export const deleteInvestment = (id) => api.delete(`/investments/${id}`).then((r) => r.data);
 export const getPortfolio = () => api.get(`/portfolio`).then((r) => r.data);
+export const getPortfolioNew = () => api.get(`/portfolio-new`).then((r) => r.data);
 export const getMonthlyPortfolio = (month) => api.get(`/portfolio/${month}`).then((r) => r.data);
 export const getYtd = (filterType, year) => api.get(`/ytd/${filterType}/${year}`).then((r) => r.data);
 export const getInvestmentsList = () => api.get(`/investments-list`).then((r) => r.data);
+export const getInvestmentsNewList = () => api.get(`/investments-new-list`).then((r) => r.data);
 export const copyFixedExpense = (month) => api.post(`/fixed-expenses/copy/${month}`).then((r) => r.data);
-export const getEtfList = () => api.get(`/etf-list`).then((r) => r.data);
-export const transformCsv = (file) => {
+export const retrieveInvestment = (source, file) => {
   const formData = new FormData();
   formData.append("file", file);
-  return api.post(`/transform`, formData, { responseType: "blob" }).then((r) => r.data).catch((err) => {
+  return api.post(`/retrieve-investment/${source}`, formData).then((r) => r.data).catch((err) => {
     console.error(err);
     throw err;
   });
 };
+export const getTicker = (isin) => api.get(`/ticker/${isin}`).then((r) => r.data);

@@ -49,3 +49,8 @@ export const capitalize = (s) => {
   if (!s) return "";
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
+
+export const normalize = (s) => {
+  if (!s) return "";
+  return s.trim().toLowerCase().replace(/\s+/g, "-");
+};
