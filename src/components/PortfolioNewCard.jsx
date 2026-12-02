@@ -1,9 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import FileDropZone from "./FileDropZone";
-import {
-  getPortfolio,
-  retrieveInvestment
-} from "@/lib/api";
+import { getPortfolio, retrieveInvestment } from "@/lib/api";
 import { formatEUR } from "@/lib/format";
 import FullscreenLoader from "@/components/FullscreenLoader";
 import AssetDetailDrawer from "@/components/AssetDetailDrawer";
@@ -48,16 +45,25 @@ export default function PortfolioNewCard({ onChanged }) {
   };
 
   const onUpload = async (source, file) => {
-    const newInvestments = await retrieveInvestment(source, file);
-    if (newInvestments?.investments?.length) {
-      setUploadRefresh((prev) => prev + 1);
-      onChanged?.();
+    try {
+      const newInvestments = await retrieveInvestment(source, file);
+      if (newInvestments?.investments?.length) {
+        toast.success(
+          `${newInvestments.investments.length} investment${newInvestments.investments.length > 1 ? "s" : ""} uploaded successfully.`,
+        );
+        setUploadRefresh((prev) => prev + 1);
+        onChanged?.();
+      } else {
+        toast.success("No investments were uploaded.");
+      }
+      return newInvestments;
+    } catch (err) {
+      toast.error("Failed to upload investments. Please try again.");
     }
-    return newInvestments;
   };
 
   const onTransactionDeleted = (deleted, message) => {
-    if(deleted) {
+    if (deleted) {
       toast.success(message);
     } else {
       toast.error(message);
@@ -285,7 +291,9 @@ export default function PortfolioNewCard({ onChanged }) {
                                 profit < 0 ? "text-red-500" : "text-green-500"
                               }`}
                             >
-                              <span className="text-xs text-neutral-500 sm:hidden">Profit:</span>
+                              <span className="text-xs text-neutral-500 sm:hidden">
+                                Profit:
+                              </span>
                               {profit.toFixed(2)}€
                             </div>
 
@@ -297,7 +305,9 @@ export default function PortfolioNewCard({ onChanged }) {
                                   : "text-green-500"
                               }`}
                             >
-                              <span className="text-xs text-neutral-500 sm:hidden">Percentage:</span>
+                              <span className="text-xs text-neutral-500 sm:hidden">
+                                Percentage:
+                              </span>
                               {c.profit_perc.toFixed(2)}%
                             </div>
                           </button>
@@ -409,7 +419,9 @@ export default function PortfolioNewCard({ onChanged }) {
                                 profit < 0 ? "text-red-500" : "text-green-500"
                               }`}
                             >
-                              <span className="text-xs text-neutral-500 sm:hidden">Profit:</span>
+                              <span className="text-xs text-neutral-500 sm:hidden">
+                                Profit:
+                              </span>
                               {profit.toFixed(2)}€
                             </div>
 
@@ -421,7 +433,9 @@ export default function PortfolioNewCard({ onChanged }) {
                                   : "text-green-500"
                               }`}
                             >
-                              <span className="text-xs text-neutral-500 sm:hidden">Percentage:</span>
+                              <span className="text-xs text-neutral-500 sm:hidden">
+                                Percentage:
+                              </span>
                               {c.profit_perc.toFixed(2)}%
                             </div>
                           </button>
@@ -429,57 +443,6 @@ export default function PortfolioNewCard({ onChanged }) {
                       })}
                     </div>
                   </div>
-                  {/* <ul
-                    className="w-full space-y-2 overflow-y-auto"
-                    data-testid="cash-legend"
-                  >
-                    <li className="flex items-center justify-between gap-2 text-sm">
-                      <div className="flex items-center gap-2 min-w-0">
-
-                      </div>
-                      <div className="flex-shrink-0 flex gap-4">
-                        <p className="flex-shrink-0">
-                          Profit
-                        </p>
-                        <p className="flex-shrink-0">
-                          Percentage profit
-                        </p>
-                      </div>
-                    </li>
-                    {cash.assets.map((c, i) => {
-                      const profit = c.evaluated - c.invested - c.fees;
-                      return (
-                        <li
-                          key={c.name}
-                          onClick={() => openDrawer(c)}
-                          className="flex items-center justify-between gap-2 text-sm cursor-pointer hover:bg-white/5 rounded-lg px-2 py-2 transition-colors"
-                        >
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span
-                              className="w-2 h-2 rounded-full flex-shrink-0"
-                              style={{
-                                background: INV_COLORS[i % INV_COLORS.length],
-                              }}
-                            />
-                            <div>
-                              <p className="truncate">{c.name}</p>
-                              <p className="font-mono-num text-xs font-bold text-neutral-500">
-                                {c.evaluated.toFixed(2)}€
-                              </p>
-                            </div>
-                          </div>
-                          <div className="flex-shrink-0 flex gap-4">
-                            <p className={`font-mono-num flex-shrink-0 ${profit < 0 ? "text-red-500" : "text-green-500"}`}>
-                              {profit.toFixed(2)}€
-                            </p>
-                            <p className={`font-mono-num flex-shrink-0 ${c.profit_perc < 0 ? "text-red-500" : "text-green-500"}`}>
-                              {c.profit_perc.toFixed(2)}%
-                            </p>
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul> */}
                 </div>
               </div>
             </div>
