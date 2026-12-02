@@ -1,17 +1,15 @@
 import { useState, useEffect, useRef } from "react";
 import FileDropZone from "./FileDropZone";
 import {
-  API,
   getPortfolio,
-  retrieveInvestment,
-  addInvestmentMultiple,
+  retrieveInvestment
 } from "@/lib/api";
 import { formatEUR } from "@/lib/format";
 import FullscreenLoader from "@/components/FullscreenLoader";
 import AssetDetailDrawer from "@/components/AssetDetailDrawer";
 import { INV_COLORS } from "@/lib/utils";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
-import { fetchEventSource } from "@microsoft/fetch-event-source";
+import { toast } from "sonner";
 
 const CustomTooltip = ({ active, payload }) => {
   if (!active || !payload || !payload.length) return null;
@@ -58,6 +56,16 @@ export default function PortfolioNewCard({ onChanged }) {
     return newInvestments;
   };
 
+  const onTransactionDeleted = (deleted, message) => {
+    if(deleted) {
+      toast.success(message);
+    } else {
+      toast.error(message);
+    }
+    setUploadRefresh((prev) => prev + 1);
+    onChanged?.();
+  };
+
   useEffect(() => {
     setLoading(true);
     getPortfolio()
@@ -74,7 +82,14 @@ export default function PortfolioNewCard({ onChanged }) {
         });
         setPortfolio(portfolioItem);
         setCash(cashItem);
-        setIsins([portfolioItem.assets.map(a => a.isin), cashItem.assets.map(a => a.isin)].flat().filter(Boolean));
+        setIsins(
+          [
+            portfolioItem.assets.map((a) => a.isin),
+            cashItem.assets.map((a) => a.isin),
+          ]
+            .flat()
+            .filter(Boolean),
+        );
       })
       .catch(() => {})
       .finally(() => setLoading(false));
@@ -204,9 +219,17 @@ export default function PortfolioNewCard({ onChanged }) {
                           outerRadius={85}
                           strokeWidth={0}
                           labelLine={false}
-                          label={({percent, fill, x, y, textAnchor}) => 
-                            (<text fill={fill} fontSize={12} x={x} y={y} textAnchor={textAnchor}>{(percent * 100).toFixed(2)}%</text>)
-                          }
+                          label={({ percent, fill, x, y, textAnchor }) => (
+                            <text
+                              fill={fill}
+                              fontSize={12}
+                              x={x}
+                              y={y}
+                              textAnchor={textAnchor}
+                            >
+                              {(percent * 100).toFixed(2)}%
+                            </text>
+                          )}
                         >
                           {portfolio.assets.map((_, i) => (
                             <Cell
@@ -219,57 +242,69 @@ export default function PortfolioNewCard({ onChanged }) {
                       </PieChart>
                     </ResponsiveContainer>
                   </div>
-                  <ul
-                    className="w-full space-y-2 overflow-y-auto"
-                    data-testid="portfolio-legend"
-                  >
-                    <li className="flex items-center justify-between gap-2 text-sm">
-                      <div className="flex items-center gap-2 min-w-0">
+                  <div className="w-full overflow-x-auto">
+                    <div className="hidden sm:grid grid-cols-[minmax(0,1fr)_100px_120px] gap-4 px-2 pb-3 text-xs font-semibold text-neutral-400">
+                      <div></div>
+                      <div className="text-right">Profit</div>
+                      <div className="text-right">Percentage profit</div>
+                    </div>
+                    <div className="space-y-1">
+                      {portfolio.assets.map((c, i) => {
+                        const profit = c.evaluated - c.invested - c.fees;
 
-                      </div>
-                      <div className="flex-shrink-0 flex gap-4">
-                        <p className="flex-shrink-0">
-                          Profit
-                        </p>
-                        <p className="flex-shrink-0">
-                          Percentage profit
-                        </p>
-                      </div>
-                    </li>
-                    {portfolio.assets.map((c, i) => {
-                      const profit = c.evaluated - c.invested - c.fees;
-                      return (
-                        <li
-                          key={c.name}
-                          onClick={() => openDrawer(c)}
-                          className="flex items-center justify-between gap-2 text-sm cursor-pointer hover:bg-white/5 rounded-lg px-2 py-2 transition-colors"
-                        >
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span
-                              className="w-2 h-2 rounded-full flex-shrink-0"
-                              style={{
-                                background: INV_COLORS[i % INV_COLORS.length],
-                              }}
-                            />
-                            <div>
-                              <p className="truncate">{c.name}</p>
-                              <p className="font-mono-num text-xs font-bold text-neutral-500">
-                                {c.evaluated.toFixed(2)}€
-                              </p>
+                        return (
+                          <button
+                            key={c.isin}
+                            type="button"
+                            onClick={() => openDrawer(c)}
+                            className="w-full grid grid-cols-2 sm:grid-cols-[minmax(0,1fr)_100px_120px]
+                                    gap-4 items-center px-2 py-3 rounded-lg
+                                    text-sm text-left cursor-pointer
+                                    hover:bg-white/5 transition-colors"
+                          >
+                            {/* Asset */}
+                            <div className="flex items-center gap-2 min-w-0 col-span-full sm:col-auto">
+                              <span
+                                className="w-2 h-2 rounded-full flex-shrink-0"
+                                style={{
+                                  background: INV_COLORS[i % INV_COLORS.length],
+                                }}
+                              />
+
+                              <div className="min-w-0">
+                                <p className="truncate text-white">{c.name}</p>
+                                <p className="font-mono-num text-xs font-bold text-neutral-500">
+                                  {c.evaluated.toFixed(2)}€
+                                </p>
+                              </div>
                             </div>
-                          </div>
-                          <div className="flex-shrink-0 flex gap-4">
-                            <p className={`font-mono-num flex-shrink-0 ${profit < 0 ? "text-red-500" : "text-green-500"}`}>
+
+                            {/* Profit */}
+                            <div
+                              className={`text-xs sm:text-sm sm:text-right font-mono-num whitespace-nowrap ${
+                                profit < 0 ? "text-red-500" : "text-green-500"
+                              }`}
+                            >
+                              <span className="text-xs text-neutral-500 sm:hidden">Profit:</span>
                               {profit.toFixed(2)}€
-                            </p>
-                            <p className={`font-mono-num flex-shrink-0 ${c.profit_perc < 0 ? "text-red-500" : "text-green-500"}`}>
+                            </div>
+
+                            {/* Percentage */}
+                            <div
+                              className={`text-xs sm:text-sm sm:text-right font-mono-num whitespace-nowrap ${
+                                c.profit_perc < 0
+                                  ? "text-red-500"
+                                  : "text-green-500"
+                              }`}
+                            >
+                              <span className="text-xs text-neutral-500 sm:hidden">Percentage:</span>
                               {c.profit_perc.toFixed(2)}%
-                            </p>
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -308,9 +343,17 @@ export default function PortfolioNewCard({ onChanged }) {
                           outerRadius={85}
                           strokeWidth={0}
                           labelLine={false}
-                          label={({percent, fill, x, y, textAnchor}) => 
-                            (<text fill={fill} fontSize={12} x={x} y={y} textAnchor={textAnchor}>{(percent * 100).toFixed(2)}%</text>)
-                          }
+                          label={({ percent, fill, x, y, textAnchor }) => (
+                            <text
+                              fill={fill}
+                              fontSize={12}
+                              x={x}
+                              y={y}
+                              textAnchor={textAnchor}
+                            >
+                              {(percent * 100).toFixed(2)}%
+                            </text>
+                          )}
                         >
                           {cash.assets.map((_, i) => (
                             <Cell
@@ -323,7 +366,70 @@ export default function PortfolioNewCard({ onChanged }) {
                       </PieChart>
                     </ResponsiveContainer>
                   </div>
-                  <ul
+                  <div className="w-full overflow-x-auto">
+                    <div className="grid grid-cols-[minmax(0,1fr)_100px_120px] gap-4 px-2 pb-3 text-xs font-semibold text-neutral-400">
+                      <div></div>
+                      <div className="text-right">Profit</div>
+                      <div className="text-right">Percentage profit</div>
+                    </div>
+                    <div className="space-y-1">
+                      {cash.assets.map((c, i) => {
+                        const profit = c.evaluated - c.invested - c.fees;
+
+                        return (
+                          <button
+                            key={c.isin}
+                            type="button"
+                            onClick={() => openDrawer(c)}
+                            className="w-full grid grid-cols-2 sm:grid-cols-[minmax(0,1fr)_100px_120px]
+                                    gap-4 items-center px-2 py-3 rounded-lg
+                                    text-sm text-left cursor-pointer
+                                    hover:bg-white/5 transition-colors"
+                          >
+                            {/* Asset */}
+                            <div className="flex items-center gap-2 min-w-0 col-span-full sm:col-auto">
+                              <span
+                                className="w-2 h-2 rounded-full flex-shrink-0"
+                                style={{
+                                  background: INV_COLORS[i % INV_COLORS.length],
+                                }}
+                              />
+
+                              <div className="min-w-0">
+                                <p className="truncate text-white">{c.name}</p>
+                                <p className="font-mono-num text-xs font-bold text-neutral-500">
+                                  {c.evaluated.toFixed(2)}€
+                                </p>
+                              </div>
+                            </div>
+
+                            {/* Profit */}
+                            <div
+                              className={`text-xs sm:text-sm sm:text-right font-mono-num whitespace-nowrap ${
+                                profit < 0 ? "text-red-500" : "text-green-500"
+                              }`}
+                            >
+                              <span className="text-xs text-neutral-500 sm:hidden">Profit:</span>
+                              {profit.toFixed(2)}€
+                            </div>
+
+                            {/* Percentage */}
+                            <div
+                              className={`text-xs sm:text-sm sm:text-right font-mono-num whitespace-nowrap ${
+                                c.profit_perc < 0
+                                  ? "text-red-500"
+                                  : "text-green-500"
+                              }`}
+                            >
+                              <span className="text-xs text-neutral-500 sm:hidden">Percentage:</span>
+                              {c.profit_perc.toFixed(2)}%
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  {/* <ul
                     className="w-full space-y-2 overflow-y-auto"
                     data-testid="cash-legend"
                   >
@@ -373,7 +479,7 @@ export default function PortfolioNewCard({ onChanged }) {
                         </li>
                       );
                     })}
-                  </ul>
+                  </ul> */}
                 </div>
               </div>
             </div>
@@ -389,6 +495,7 @@ export default function PortfolioNewCard({ onChanged }) {
           isOpen={drawerOpen}
           onClose={closeDrawer}
           onExited={() => setSelectedAsset(null)}
+          onDeleted={onTransactionDeleted}
         />
       )}
     </>

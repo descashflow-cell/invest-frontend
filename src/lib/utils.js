@@ -14,4 +14,12 @@ export const INV_COLORS = [
   "#F87171",
   "#94A3B8",
   "#FB923C",
+  "#2DD4BF",
+  "#818CF8",
+  "#E879F9",
+  "#A3E635",
+  "#60A5FA",
+  "#FB7185",
+  "#C084FC",
+  "#FACC15",
 ];

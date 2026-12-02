@@ -1,11 +1,16 @@
 import { useEffect } from "react";
 import { formatEUR } from "@/lib/format";
+import { Trash2 } from "lucide-react";
+import {
+  deleteInvestment
+} from "@/lib/api";
 
 export default function AssetDetailDrawer({
   asset,
   isOpen,
   onClose,
   onExited,
+  onDeleted,
 }) {
   useEffect(() => {
     const handleKeyDown = (event) => {
@@ -29,6 +34,18 @@ export default function AssetDetailDrawer({
     return () => clearTimeout(timer);
   }, [isOpen, onExited]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const originalOverflow = document.body.style.overflow;
+
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.body.style.overflow = originalOverflow;
+    };
+  }, [isOpen]);
+
   const profit = asset.evaluated - asset.invested - asset.fees;
   const profitPerc = asset.profit_perc || 0;
 
@@ -41,6 +58,15 @@ export default function AssetDetailDrawer({
 
     return new Date(date).toLocaleDateString("it-IT");
   };
+
+  const deleteTransaction = async (id) => {
+      try {
+        await deleteInvestment(id);
+        onDeleted?.(true, "Investment removed");
+      } catch (e) {
+        onDeleted?.(false, "Error deleting investment");
+      }
+    };
 
   return (
     <div
@@ -113,18 +139,14 @@ export default function AssetDetailDrawer({
           {/* Details */}
           <section className="grid grid-cols-2 gap-4">
             <div className="bg-white/[0.03] rounded-xl p-4">
-              <p className="text-xs text-neutral-500 mb-2">
-                Invested capital
-              </p>
+              <p className="text-xs text-neutral-500 mb-2">Invested capital</p>
               <p className="font-mono-num text-white">
                 {formatEUR(asset.invested)}
               </p>
             </div>
 
             <div className="bg-white/[0.03] rounded-xl p-4">
-              <p className="text-xs text-neutral-500 mb-2">
-                Profit / Loss
-              </p>
+              <p className="text-xs text-neutral-500 mb-2">Profit / Loss</p>
               <p
                 className={`font-mono-num ${
                   profit < 0 ? "text-red-500" : "text-green-500"
@@ -180,21 +202,35 @@ export default function AssetDetailDrawer({
                       </p>
                     </div>
 
-                    <p className="font-mono-num text-sm text-white">
-                      {formatEUR(transaction.total)}
-                    </p>
+                    <div className="flex gap-2">
+                      <p className="font-mono-num text-sm text-white">
+                        {formatEUR(transaction.total)}
+                      </p>
+                      <button
+                          type="button"
+                          onClick={() => deleteTransaction(transaction.id)}
+                          className="text-red-400 hover:text-red-600 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                          data-testid={`investment-delete-${transaction.id}`}
+                          aria-label="Delete"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
 
                   <div className="flex justify-between mt-2 text-xs text-neutral-500">
                     <span>Fees: {formatEUR(transaction.fee)}</span>
-                    <span>
-                      Price:{" "}
-                      {formatEUR(
-                        Number(transaction.shares) !== 0
-                          ? transaction.total / Math.abs(transaction.shares)
-                          : 0,
-                      )}
-                    </span>
+                    <div className="flex gap-2">
+                      <span>
+                        Price:{" "}
+                        {formatEUR(
+                          Number(transaction.shares) !== 0
+                            ? transaction.total / Math.abs(transaction.shares)
+                            : 0,
+                        )}
+                      </span>
+                      <div className="w-3.5 h-3.5"></div>
+                    </div>
                   </div>
                 </div>
               ))}
