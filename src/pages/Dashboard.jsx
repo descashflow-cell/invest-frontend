@@ -123,7 +123,7 @@ export default function Dashboard() {
       />
 
       <main
-        className={`${navCollapsed ? "lg:ml-[72px]" : "lg:ml-[240px]"} transition-[margin] duration-300 ease-out px-4 sm:px-8 lg:px-12 py-8 sm:py-12 max-w-[1400px]`}
+        className={`${navCollapsed ? "lg:ml-[72px]" : "lg:ml-[240px]"} transition-[margin] duration-300 ease-out px-4 sm:px-8 lg:px-12 py-8 sm:py-12`}
       >
         {loading && <FullscreenLoader />}
         {!loading && (

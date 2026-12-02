@@ -62,8 +62,12 @@ export default function FileDropZone({ onChange }) {
     setLoading(true);
 
     try {
-      await onChange?.(source, file);
-      setSuccessMessage("Investments uploaded successfully.");
+      const result = await onChange?.(source, file);
+      if(result?.investments?.length) {
+        setSuccessMessage(`${result.investments.length} investment${result.investments.length > 1 ? "s" : ""} uploaded successfully.`);
+      } else {
+        setSuccessMessage("No investment uploaded.");
+      }
     } catch (err) {
       setErrorMessage("Failed to upload investments. Please try again.");
     } finally {
