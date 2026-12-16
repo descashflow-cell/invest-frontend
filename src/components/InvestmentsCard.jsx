@@ -4,7 +4,9 @@ import { addInvestment, deleteInvestment, updateInvestment } from "@/lib/api";
 import { formatEUR, capitalize } from "@/lib/format";
 import { toast } from "sonner";
 import { INV_COLORS } from "@/lib/utils";
-import Autocomplete from "./Autocomplete";
+import Autocomplete from "@/components/Autocomplete";
+import Drawer from "@/components/drawers/Drawer";
+import AddInvestmentDrawer from "@/components/drawers/AddInvestmentDrawer";
 
 export default function InvestmentsCard({
   month,
@@ -13,6 +15,7 @@ export default function InvestmentsCard({
   totalMonth,
   onChanged,
   categories,
+  etfs,
 }) {
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
@@ -24,6 +27,15 @@ export default function InvestmentsCard({
   const [editName, setEditName] = useState("");
   const [editAmount, setEditAmount] = useState("");
   const [editType, setEditType] = useState("");
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const openDrawer = () => {
+    requestAnimationFrame(() => setDrawerOpen(true));
+  };
+
+  const closeDrawer = () => {
+    setDrawerOpen(false);
+  };
 
   const reset = () => {
     setName("");
@@ -135,16 +147,14 @@ export default function InvestmentsCard({
             </div>
           </div>
         </div>
-        {!adding && (
-          <button
-            type="button"
-            onClick={() => setAdding(true)}
-            className="bg-sky-400 text-black font-medium px-5 py-2.5 rounded-full hover:bg-sky-300 transition-colors active:scale-95 inline-flex items-center gap-1.5 text-sm flex-shrink-0"
-            data-testid="add-investment-button"
-          >
-            <Plus className="w-4 h-4" /> Invest
+        <button
+          type="button"
+          onClick={() => openDrawer(true)}
+          className="bg-sky-400 text-black font-medium px-5 py-2.5 rounded-full hover:bg-sky-300 transition-colors active:scale-95 inline-flex items-center gap-1.5 text-sm flex-shrink-0"
+          data-testid="add-investment-button"
+        >
+          <Plus className="w-4 h-4" /> Invest
           </button>
-        )}
       </div>
 
       {adding && (
@@ -355,6 +365,12 @@ export default function InvestmentsCard({
           </ul>
         )}
       </div>
+      <Drawer
+          id="add-investment"
+          isOpen={drawerOpen}
+          onClose={closeDrawer}>
+            <AddInvestmentDrawer onClose={closeDrawer} etfs={etfs} />
+      </Drawer>
     </div>
   );
 }

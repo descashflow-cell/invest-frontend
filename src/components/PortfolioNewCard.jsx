@@ -3,7 +3,8 @@ import FileDropZone from "./FileDropZone";
 import { getPortfolio, retrieveInvestment } from "@/lib/api";
 import { formatEUR } from "@/lib/format";
 import FullscreenLoader from "@/components/FullscreenLoader";
-import AssetDetailDrawer from "@/components/AssetDetailDrawer";
+import Drawer from "@/components/drawers/Drawer";
+import AssetDetailDrawer from "@/components/drawers/AssetDetailDrawer";
 import { INV_COLORS } from "@/lib/utils";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { toast } from "sonner";
@@ -192,7 +193,7 @@ export default function PortfolioNewCard({ onChanged }) {
             </div>
           </div>
           {portfolio?.assets && (
-            <div className="col-span-12 lg:col-span-6">
+            <div className="col-span-12">
               <div
                 data-testid="portfolio-card"
                 className="bg-[#121212] border border-white/10 rounded-2xl p-6 sm:p-8 h-full flex flex-col min-h-[340px]"
@@ -213,7 +214,7 @@ export default function PortfolioNewCard({ onChanged }) {
                     </span>
                   </div>
                 </div>
-                <div className="mt-4 flex-1 flex flex-col items-center gap-4">
+                <div className="mt-4 flex-1 flex flex-col sm:flex-row items-center gap-4">
                   <div className="w-full h-[250px]">
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
@@ -251,8 +252,8 @@ export default function PortfolioNewCard({ onChanged }) {
                   <div className="w-full overflow-x-auto">
                     <div className="hidden sm:grid grid-cols-[minmax(0,1fr)_100px_120px] gap-4 px-2 pb-3 text-xs font-semibold text-neutral-400">
                       <div></div>
-                      <div className="text-right">Profit</div>
-                      <div className="text-right">Percentage profit</div>
+                      <div className="text-right">P/L</div>
+                      <div className="text-right">P/L %</div>
                     </div>
                     <div className="space-y-1">
                       {portfolio.assets.map((c, i) => {
@@ -292,7 +293,7 @@ export default function PortfolioNewCard({ onChanged }) {
                               }`}
                             >
                               <span className="text-xs text-neutral-500 sm:hidden">
-                                Profit:
+                                P/L:
                               </span>
                               {profit.toFixed(2)}€
                             </div>
@@ -306,7 +307,7 @@ export default function PortfolioNewCard({ onChanged }) {
                               }`}
                             >
                               <span className="text-xs text-neutral-500 sm:hidden">
-                                Percentage:
+                                P/L %:
                               </span>
                               {c.profit_perc.toFixed(2)}%
                             </div>
@@ -320,7 +321,7 @@ export default function PortfolioNewCard({ onChanged }) {
             </div>
           )}
           {cash?.assets && (
-            <div className="col-span-12 lg:col-span-6">
+            <div className="col-span-12">
               <div
                 data-testid="portfolio-card"
                 className="bg-[#121212] border border-white/10 rounded-2xl p-6 sm:p-8 h-full flex flex-col min-h-[340px]"
@@ -341,7 +342,7 @@ export default function PortfolioNewCard({ onChanged }) {
                     </span>
                   </div>
                 </div>
-                <div className="mt-4 flex-1 flex flex-col items-center gap-4">
+                <div className="mt-4 flex-1 flex flex-row items-center gap-4">
                   <div className="w-full h-[250px]">
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
@@ -379,8 +380,8 @@ export default function PortfolioNewCard({ onChanged }) {
                   <div className="w-full overflow-x-auto">
                     <div className="grid grid-cols-[minmax(0,1fr)_100px_120px] gap-4 px-2 pb-3 text-xs font-semibold text-neutral-400">
                       <div></div>
-                      <div className="text-right">Profit</div>
-                      <div className="text-right">Percentage profit</div>
+                      <div className="text-right">P/L</div>
+                      <div className="text-right">P/L %</div>
                     </div>
                     <div className="space-y-1">
                       {cash.assets.map((c, i) => {
@@ -420,7 +421,7 @@ export default function PortfolioNewCard({ onChanged }) {
                               }`}
                             >
                               <span className="text-xs text-neutral-500 sm:hidden">
-                                Profit:
+                                P/L:
                               </span>
                               {profit.toFixed(2)}€
                             </div>
@@ -434,7 +435,7 @@ export default function PortfolioNewCard({ onChanged }) {
                               }`}
                             >
                               <span className="text-xs text-neutral-500 sm:hidden">
-                                Percentage:
+                                P/L %:
                               </span>
                               {c.profit_perc.toFixed(2)}%
                             </div>
@@ -453,13 +454,16 @@ export default function PortfolioNewCard({ onChanged }) {
         </div>
       )}
       {selectedAsset && (
-        <AssetDetailDrawer
-          asset={selectedAsset}
-          isOpen={drawerOpen}
-          onClose={closeDrawer}
-          onExited={() => setSelectedAsset(null)}
-          onDeleted={onTransactionDeleted}
-        />
+        <Drawer
+            id={selectedAsset.name}
+            isOpen={drawerOpen}
+            onClose={closeDrawer}>
+          <AssetDetailDrawer
+            asset={selectedAsset}
+            onClose={closeDrawer}
+            onDeleted={onTransactionDeleted}
+          />
+        </Drawer>
       )}
     </>
   );

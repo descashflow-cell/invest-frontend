@@ -60,3 +60,5 @@ export const retrieveInvestment = (source, file) => {
   });
 };
 export const getTicker = (isin) => api.get(`/ticker/${isin}`).then((r) => r.data);
+export const getAvailableEtfs = () => api.get(`/available-etfs`).then((r) => r.data);
+export const getEtfChart = (isin) => api.get(`/etf/chart/${isin}`).then((r) => r.data);

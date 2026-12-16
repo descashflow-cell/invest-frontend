@@ -2,31 +2,65 @@ import { useState, useEffect, useRef } from "react";
 
 export default function ETFAutocomplete({
   items = [],
-  valueFrom,
-  onChange,
-  placeholder = "Cerca...",
+  name,
+  isin,
+  onNameChange,
+  onIsinChange,
+  placeholder,
+  errorMessage,
   autoFocus = false,
 }) {
-  const wrapperRef = useRef(null);
+  const wrapperRefName = useRef(null);
+  const wrapperRefIsin = useRef(null);
 
-  const [open, setOpen] = useState(false);
-  const [value, setValue] = useState(valueFrom);
-  const [selectedItem, setSelectedItem] = useState(null);
+  const [openName, setOpenName] = useState(false);
+  const [openIsin, setOpenIsin] = useState(false);
+
+  const normalize = (value) => (value ?? "").trim().toLowerCase();
+
+  // Selezione esplicita di un ETF: aggiorna sempre entrambi i campi.
+  const handleItemSelect = (item) => {
+    onIsinChange?.(item.isin);
+    onNameChange?.(item.name);
+
+    setOpenIsin(false);
+    setOpenName(false);
+  };
+
+  const filteredNameItems = items.filter((item) => {
+    const value = normalize(name);
+    const itemName = normalize(item.name);
+
+    return value &&
+      itemName.includes(value) &&
+      itemName !== value;
+  });
+
+  const filteredIsinItems = items.filter((item) => {
+    const value = normalize(isin);
+    const itemIsin = normalize(item.isin);
+
+    return value &&
+      itemIsin.includes(value) &&
+      itemIsin !== value;
+  });
 
   useEffect(() => {
-    setValue(valueFrom);
-  }, [valueFrom]);
-
-  useEffect(() => {
-    onChange?.(selectedItem);
-  }, [selectedItem, onChange]);
-
-  useEffect(() => {
-    function handleClickOutside(event) {
-      if (wrapperRef.current && !wrapperRef.current.contains(event.target)) {
-        setOpen(false);
+    const handleClickOutside = (event) => {
+      if (
+        wrapperRefName.current &&
+        !wrapperRefName.current.contains(event.target)
+      ) {
+        setOpenName(false);
       }
-    }
+
+      if (
+        wrapperRefIsin.current &&
+        !wrapperRefIsin.current.contains(event.target)
+      ) {
+        setOpenIsin(false);
+      }
+    };
 
     document.addEventListener("mousedown", handleClickOutside);
 
@@ -35,64 +69,102 @@ export default function ETFAutocomplete({
     };
   }, []);
 
-  const filteredItems = items.filter((item) => {
-    const name = item.name;
-    const ticker = item.ticker;
-    const valueLower = value?.toLowerCase() || "";
-    return name.toLowerCase().includes(valueLower) || ticker.toLowerCase().includes(valueLower);
-  });
-
   return (
-    <div ref={wrapperRef} className="sm:col-span-4 relative">
-      <input
-        autoFocus={autoFocus}
-        type="text"
-        placeholder={placeholder}
-        value={value}
-        onFocus={() => {
-          if (filteredItems.length > 0) {
-            setOpen(true);
-          }
-        }}
-        onChange={(e) => {
-          const newValue = e.target.value;
+    <>
+      {/* ISIN */}
+      <div ref={wrapperRefIsin} className="relative">
+        <label htmlFor="isin" className="block text-sm/6 font-medium pb-2">
+          ISIN
+        </label>
 
-          setValue(newValue);
+        <input
+          autoFocus={autoFocus}
+          type="text"
+          id="isin"
+          placeholder={placeholder}
+          className={`w-full bg-transparent border ${errorMessage ? "border-red-500" : "border-white/10"} rounded-lg px-3 py-2 text-sm focus:border-white outline-none placeholder:text-white/20`}
+          required
+          tabIndex="1"
+          value={isin ?? ""}
+          onFocus={() => setOpenIsin(filteredIsinItems.length > 0)}
+          onChange={(e) => {
+            onIsinChange?.(e.target.value);
+            setOpenIsin(true);
+          }}
+        />
+        {errorMessage && (
+          <span className="flex items-center font-medium tracking-wide text-red-500 text-xs mt-1 ml-1">
+            {errorMessage}
+          </span>
+        )}
 
-          setOpen(
-            items.some((item) =>
-              item.name.toLowerCase().includes(newValue.toLowerCase()) ||
-              item.ticker.toLowerCase().includes(newValue.toLowerCase()),
-            ),
-          );
-        }}
-        className="w-full bg-transparent border border-white/10 rounded-lg px-3 py-2 text-sm focus:border-white outline-none placeholder:text-white/20"
-      />
-      {open && (
-        <div className="absolute z-50 w-full bg-[#121212] border border-select-line rounded-lg shadow-xl p-2">
-          <div className="max-h-72 rounded-b-lg overflow-hidden overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-none [&::-webkit-scrollbar-track]:bg-scrollbar-track [&::-webkit-scrollbar-thumb]:bg-scrollbar-thumb">
-            {filteredItems.map((item, index) => (
-              <div key={index} tabIndex="0">
-                <span
-                  className="flex items-center cursor-pointer py-2 px-4 w-full text-sm text-select-item-foreground rounded-lg"
+        {openIsin && filteredIsinItems.length > 0 && (
+          <div className="absolute z-50 w-full bg-[#121212] border border-select-line rounded-lg shadow-xl p-2">
+            <div className="max-h-64 rounded-b-lg overflow-hidden overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-none [&::-webkit-scrollbar-track]:bg-scrollbar-track [&::-webkit-scrollbar-thumb]:bg-scrollbar-thumb">
+              {filteredIsinItems.map((item) => (
+                <button
+                  key={item.isin}
+                  type="button"
+                  className="flex items-center cursor-pointer py-2 px-4 w-full text-sm text-select-item-foreground rounded-lg hover:bg-white/5"
                   onMouseDown={(e) => {
                     e.preventDefault();
-
-                    setValue(`${item.ticker} - ${item.name}`);
-                    setSelectedItem(item);
-                    onChange?.(item);
-                    setOpen(false);
+                    handleItemSelect(item);
                   }}
                 >
-                  <div className="flex items-center w-full">
-                    <div>{item.ticker} - {item.name}</div>
-                  </div>
-                </span>
-              </div>
-            ))}
+                  {item.isin}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
-      )}
-    </div>
+        )}
+      </div>
+
+      {/* ETF NAME */}
+      <div ref={wrapperRefName} className="relative">
+        <label htmlFor="etf-name" className="block text-sm/6 font-medium pb-2">
+          ETF Name
+        </label>
+
+        <input
+          type="text"
+          id="etf-name"
+          placeholder={placeholder}
+          className={`w-full bg-transparent border ${errorMessage ? "border-red-500" : "border-white/10"} rounded-lg px-3 py-2 text-sm focus:border-white outline-none placeholder:text-white/20`}
+          required
+          tabIndex="1"
+          value={name ?? ""}
+          onFocus={() => setOpenName(filteredNameItems.length > 0)}
+          onChange={(e) => {
+            onNameChange?.(e.target.value);
+            setOpenName(true);
+          }}
+        />
+        {errorMessage && (
+          <span className="flex items-center font-medium tracking-wide text-red-500 text-xs mt-1 ml-1">
+            {errorMessage}
+          </span>
+        )}
+
+        {openName && filteredNameItems.length > 0 && (
+          <div className="absolute z-50 w-full bg-[#121212] border border-select-line rounded-lg shadow-xl p-2">
+            <div className="max-h-64 rounded-b-lg overflow-hidden overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-none [&::-webkit-scrollbar-track]:bg-scrollbar-track [&::-webkit-scrollbar-thumb]:bg-scrollbar-thumb">
+              {filteredNameItems.map((item) => (
+                <button
+                  key={item.isin}
+                  type="button"
+                  className="flex items-center cursor-pointer py-2 px-4 w-full text-sm text-select-item-foreground rounded-lg hover:bg-white/5"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    handleItemSelect(item);
+                  }}
+                >
+                  {item.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </>
   );
 }
