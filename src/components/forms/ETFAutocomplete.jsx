@@ -1,14 +1,14 @@
 import { useState, useEffect, useRef } from "react";
+import { cn } from "@/lib/utils";
 
 export default function ETFAutocomplete({
   items = [],
-  name,
+  etfName,
   isin,
   onNameChange,
   onIsinChange,
   placeholder,
   errorMessage,
-  autoFocus = false,
 }) {
   const wrapperRefName = useRef(null);
   const wrapperRefIsin = useRef(null);
@@ -28,21 +28,17 @@ export default function ETFAutocomplete({
   };
 
   const filteredNameItems = items.filter((item) => {
-    const value = normalize(name);
+    const value = normalize(etfName);
     const itemName = normalize(item.name);
 
-    return value &&
-      itemName.includes(value) &&
-      itemName !== value;
+    return value && itemName.includes(value) && itemName !== value;
   });
 
   const filteredIsinItems = items.filter((item) => {
     const value = normalize(isin);
     const itemIsin = normalize(item.isin);
 
-    return value &&
-      itemIsin.includes(value) &&
-      itemIsin !== value;
+    return value && itemIsin.includes(value) && itemIsin !== value;
   });
 
   useEffect(() => {
@@ -78,11 +74,17 @@ export default function ETFAutocomplete({
         </label>
 
         <input
-          autoFocus={autoFocus}
           type="text"
           id="isin"
           placeholder={placeholder}
-          className={`w-full bg-transparent border ${errorMessage ? "border-red-500" : "border-white/10"} rounded-lg px-3 py-2 text-sm focus:border-white outline-none placeholder:text-white/20`}
+          className={cn(
+            "form-input w-full rounded-md border border-input",
+            "bg-background px-3 py-2 text-sm text-foreground",
+            "placeholder:text-muted-foreground",
+            "focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20",
+            "disabled:cursor-not-allowed disabled:opacity-50",
+            errorMessage && "border-destructive focus:border-destructive",
+          )}
           required
           tabIndex="1"
           value={isin ?? ""}
@@ -129,10 +131,17 @@ export default function ETFAutocomplete({
           type="text"
           id="etf-name"
           placeholder={placeholder}
-          className={`w-full bg-transparent border ${errorMessage ? "border-red-500" : "border-white/10"} rounded-lg px-3 py-2 text-sm focus:border-white outline-none placeholder:text-white/20`}
+          className={cn(
+            "form-input w-full rounded-md border border-input",
+            "bg-background px-3 py-2 text-sm text-foreground",
+            "placeholder:text-muted-foreground",
+            "focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20",
+            "disabled:cursor-not-allowed disabled:opacity-50",
+            errorMessage && "border-destructive focus:border-destructive",
+          )}
           required
           tabIndex="1"
-          value={name ?? ""}
+          value={etfName ?? ""}
           onFocus={() => setOpenName(filteredNameItems.length > 0)}
           onChange={(e) => {
             onNameChange?.(e.target.value);

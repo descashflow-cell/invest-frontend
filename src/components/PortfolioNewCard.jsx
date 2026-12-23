@@ -5,9 +5,11 @@ import { formatEUR } from "@/lib/format";
 import FullscreenLoader from "@/components/FullscreenLoader";
 import Drawer from "@/components/drawers/Drawer";
 import AssetDetailDrawer from "@/components/drawers/AssetDetailDrawer";
+import AddInvestmentDrawer from "@/components/drawers/AddInvestmentDrawer";
 import { INV_COLORS } from "@/lib/utils";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { toast } from "sonner";
+import { Plus } from "lucide-react";
 
 const CustomTooltip = ({ active, payload }) => {
   if (!active || !payload || !payload.length) return null;
@@ -24,7 +26,7 @@ const CustomTooltip = ({ active, payload }) => {
   );
 };
 
-export default function PortfolioNewCard({ onChanged }) {
+export default function PortfolioNewCard({ onChanged, etfs }) {
   const [total, setTotal] = useState(null);
   const [portfolio, setPortfolio] = useState(null);
   const [cash, setCash] = useState(null);
@@ -35,9 +37,10 @@ export default function PortfolioNewCard({ onChanged }) {
   const [isins, setIsins] = useState(null);
   const [selectedAsset, setSelectedAsset] = useState(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerChild, setDrawerChild] = useState(null);
 
-  const openDrawer = (asset) => {
-    setSelectedAsset(asset);
+  const openDrawer = (child) => {
+    setDrawerChild(child);
     requestAnimationFrame(() => setDrawerOpen(true));
   };
 
@@ -69,6 +72,11 @@ export default function PortfolioNewCard({ onChanged }) {
     } else {
       toast.error(message);
     }
+    setUploadRefresh((prev) => prev + 1);
+    onChanged?.();
+  };
+
+  const onAddedInvestment = (investment) => {
     setUploadRefresh((prev) => prev + 1);
     onChanged?.();
   };
@@ -155,17 +163,17 @@ export default function PortfolioNewCard({ onChanged }) {
       {loading && <FullscreenLoader />}
       {!loading && (
         <div className="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-6">
-          <div className="col-span-12 lg:col-start-5 lg:col-end-9">
+          <div className="col-span-12 lg:col-start-1 lg:col-end-5">
             <div
               data-testid="portfolio-card"
-              className="bg-[#121212] border border-white/10 rounded-2xl p-6 sm:p-8 h-full flex flex-col text-center"
+              className="bg-[#121212] border border-white/10 rounded-2xl p-6 sm:p-8 h-full flex justify-between items-center"
             >
               <div>
-                <p className="text-[10px] uppercase tracking-[0.25em] font-bold text-neutral-500 mb-2">
+                <p className="text-l uppercase tracking-[0.25em] font-bold text-neutral-500 mb-2">
                   Total
                 </p>
                 <div
-                  className="font-mono-num text-3xl sm:text-4xl tracking-tight text-sky-400"
+                  className="font-mono-num text-xl sm:text-2xl tracking-tight text-sky-400"
                   data-testid="portfolio-total"
                 >
                   {formatEUR(total.evaluated)}{" "}
@@ -175,7 +183,7 @@ export default function PortfolioNewCard({ onChanged }) {
                     {total.profit_perc}%
                   </span>
                 </div>
-                <div className="flex justify-center gap-4 mt-2">
+                <div className="flex gap-4 mt-2">
                   <div>
                     <p className="text-[10px] uppercase tracking-[0.25em] font-bold text-neutral-500">
                       Invested
@@ -189,6 +197,20 @@ export default function PortfolioNewCard({ onChanged }) {
                     <p>{total.fees.toFixed(2)}€</p>
                   </div>
                 </div>
+              </div>
+              <div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    openDrawer(
+                      <AddInvestmentDrawer onClose={closeDrawer} etfs={etfs} onUpload={onUpload} onAdded={onAddedInvestment}/>,
+                    )
+                  }
+                  className="bg-sky-400 text-black font-medium px-5 py-2.5 rounded-full hover:bg-sky-300 transition-colors active:scale-95 inline-flex items-center gap-1.5 text-sm flex-shrink-0"
+                  data-testid="add-investment-button"
+                >
+                  <Plus className="w-4 h-4" /> Add
+                </button>
               </div>
             </div>
           </div>
@@ -263,7 +285,16 @@ export default function PortfolioNewCard({ onChanged }) {
                           <button
                             key={c.isin}
                             type="button"
-                            onClick={() => openDrawer(c)}
+                            onClick={() => {
+                              setSelectedAsset(c);
+                              openDrawer(
+                                <AssetDetailDrawer
+                                  asset={c}
+                                  onClose={closeDrawer}
+                                  onDeleted={onTransactionDeleted}
+                                />,
+                              );
+                            }}
                             className="w-full grid grid-cols-2 sm:grid-cols-[minmax(0,1fr)_100px_120px]
                                     gap-4 items-center px-2 py-3 rounded-lg
                                     text-sm text-left cursor-pointer
@@ -391,7 +422,16 @@ export default function PortfolioNewCard({ onChanged }) {
                           <button
                             key={c.isin}
                             type="button"
-                            onClick={() => openDrawer(c)}
+                            onClick={() => {
+                              setSelectedAsset(c);
+                              openDrawer(
+                                <AssetDetailDrawer
+                                  asset={c}
+                                  onClose={closeDrawer}
+                                  onDeleted={onTransactionDeleted}
+                                />,
+                              );
+                            }}
                             className="w-full grid grid-cols-2 sm:grid-cols-[minmax(0,1fr)_100px_120px]
                                     gap-4 items-center px-2 py-3 rounded-lg
                                     text-sm text-left cursor-pointer
@@ -448,23 +488,19 @@ export default function PortfolioNewCard({ onChanged }) {
               </div>
             </div>
           )}
-          <div className="col-span-12">
+          {/* <div className="col-span-12">
             <FileDropZone onChange={onUpload}></FileDropZone>
-          </div>
+          </div> */}
         </div>
       )}
-      {selectedAsset && (
-        <Drawer
-            id={selectedAsset.name}
-            isOpen={drawerOpen}
-            onClose={closeDrawer}>
-          <AssetDetailDrawer
+      <Drawer id="portfolio-drawer" isOpen={drawerOpen} onClose={closeDrawer}>
+        {/* <AssetDetailDrawer
             asset={selectedAsset}
             onClose={closeDrawer}
             onDeleted={onTransactionDeleted}
-          />
-        </Drawer>
-      )}
+          /> */}
+        {drawerChild}
+      </Drawer>
     </>
   );
 }

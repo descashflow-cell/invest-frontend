@@ -212,7 +212,7 @@ export default function Dashboard() {
                         isFixed={false}
                       />
                     </motion.div>
-                    <motion.div
+                    {/* <motion.div
                       variants={item}
                       className="md:col-span-12 lg:col-span-7"
                     >
@@ -234,7 +234,7 @@ export default function Dashboard() {
                         month={month}
                         refreshKey={monthlyPortfolioRefresh}
                       />
-                    </motion.div>
+                    </motion.div> */}
                   </>
                 )}
 
@@ -264,7 +264,7 @@ export default function Dashboard() {
                 {active === "portfolio" && (
                   <>
                     <motion.div variants={item} className="md:col-span-12">
-                      <PortfolioNewCard onChanged={onInvestmentChanged}/>
+                      <PortfolioNewCard onChanged={onInvestmentChanged} etfs={etfs}/>
                     </motion.div>
                   </>
                 )}
