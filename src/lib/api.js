@@ -40,7 +40,6 @@ export const addExtraExpense = (data) => api.post(`/extra-expenses`, data).then(
 export const updateExtraExpense = (id, data) => api.put(`/extra-expenses/${id}`, data).then((r) => r.data);
 export const deleteExtraExpense = (id) => api.delete(`/extra-expenses/${id}`).then((r) => r.data);
 export const addInvestment = (data) => api.post(`/investments`, data).then((r) => r.data);
-export const addInvestmentNew = (data) => api.post(`/investments-new`, data).then((r) => r.data);
 export const addInvestmentMultiple = (data) => api.post(`/investments-multiple`, data).then((r) => r.data);
 export const updateInvestment = (id, data) => api.put(`/investments/${id}`, data).then((r) => r.data);
 export const deleteInvestment = (id) => api.delete(`/investments/${id}`).then((r) => r.data);

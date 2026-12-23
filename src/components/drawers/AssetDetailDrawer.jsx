@@ -1,14 +1,21 @@
 import { formatEUR } from "@/lib/format";
-import { Trash2 } from "lucide-react";
+import { Trash2, Pencil } from "lucide-react";
 import { deleteInvestment } from "@/lib/api";
 import { useState, useEffect } from "react";
 import { getEtfChart } from "@/lib/api";
 import ETFChart from "@/components/ETFChart";
+import EditInvestmentModal from "@/components/modals/EditInvestmentModal";
 
-export default function AssetDetailDrawer({ asset, onClose, onDeleted }) {
+export default function AssetDetailDrawer({
+  asset,
+  onClose,
+  onDeleted,
+  onUpdated,
+}) {
   const profit = asset.evaluated - asset.invested - asset.fees;
   const profitPerc = asset.profit_perc || 0;
   const [chart, setChart] = useState(null);
+  const [editingTransaction, setEditingTransaction] = useState(null);
 
   useEffect(() => {
     const fetchChart = async () => {
@@ -16,7 +23,9 @@ export default function AssetDetailDrawer({ asset, onClose, onDeleted }) {
       setChart(chart);
     };
 
-    fetchChart();
+    if (asset?.isin) {
+      fetchChart();
+    }
   }, [asset.isin]);
 
   const transactions = [...(asset.items || [])].sort(
@@ -37,6 +46,13 @@ export default function AssetDetailDrawer({ asset, onClose, onDeleted }) {
       onDeleted?.(false, "Error deleting investment");
     }
   };
+
+  const assetType =
+    asset.isin === "AU000000CASH"
+      ? "physical_gold"
+      : asset.isin === "EUR00000CASH"
+        ? "cash"
+        : "etf";
 
   return (
     <>
@@ -151,19 +167,32 @@ export default function AssetDetailDrawer({ asset, onClose, onDeleted }) {
                     </p>
                   </div>
 
-                  <div className="flex gap-2">
-                    <p className="font-mono-num text-sm text-white">
-                      {formatEUR(transaction.total)}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => deleteTransaction(transaction.id)}
-                      className="text-red-400 hover:text-red-600 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-                      data-testid={`investment-delete-${transaction.id}`}
-                      aria-label="Delete"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                  <div>
+                    <div className="flex gap-2">
+                      <p className="font-mono-num text-sm text-white">
+                        {formatEUR(transaction.total)}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setEditingTransaction(transaction)}
+                        className="text-neutral-400 hover:text-sky-400 transition-colors"
+                        aria-label="Edit transaction"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteTransaction(transaction.id)}
+                        className="text-red-400 hover:text-red-600 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                        data-testid={`investment-delete-${transaction.id}`}
+                        aria-label="Delete"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                    <div className="mt-1 rounded-md bg-slate-800 text-center py-0.5 px-1.5 border border-transparent text-xs text-white transition-all shadow-sm">
+                      {transaction.type}
+                    </div>
                   </div>
                 </div>
 
@@ -192,6 +221,16 @@ export default function AssetDetailDrawer({ asset, onClose, onDeleted }) {
           </div>
         </section>
       </div>
+      {editingTransaction && (
+        <EditInvestmentModal
+          transaction={editingTransaction}
+          assetType={assetType}
+          onClose={() => setEditingTransaction(null)}
+          onSave={async (transaction, payload) => {
+            await onUpdated?.(transaction, payload);
+          }}
+        />
+      )}
     </>
   );
 }

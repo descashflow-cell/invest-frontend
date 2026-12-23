@@ -1,4 +1,4 @@
-import { addInvestmentNew } from "@/lib/api";
+import { addInvestment } from "@/lib/api";
 import { useState } from "react";
 import FormField from "@/components/forms/FormField";
 import { FormRadioGroup } from "@/components/forms";
@@ -323,9 +323,25 @@ export default function AddInvestmentDrawer({
     } else if (formValues.asset_type === "liquidity") {
       inv.asset_id = "EUR00000CASH";
       inv.name = "Liquidity";
-      inv.type = "extra";
+      inv.type = "cash";
     }
-    await addInvestmentNew(inv);
+    await addInvestment(inv);
+    if (formValues.asset_type !== "liquidity" && inv.type === "cash") {
+      const extraInv = {
+        date: inv.date,
+        asset_id: "EUR00000CASH",
+        isin: "",
+        name: "Liquidity",
+        shares: null,
+        price: null,
+        fee: null,
+        amount: -inv.amount,
+        portfolio_type: "cash",
+        transaction_id: "",
+        type: "cash",
+      };
+      await addInvestment(extraInv);
+    }
     getInitialFormValues();
     onAdded?.(inv);
     onClose?.();
